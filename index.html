@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Safety Report (Eastpana Bowin)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <!-- ================= TOP HEADER ================= -->
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <path d="M12 2.5L4 6v5.5c0 5.15 3.41 9.96 8 11 4.59-1.04 8-5.85 8-11V6l-8-3.5z" fill="#d4a441" fill-opacity="0.24" stroke="#f0cd7a" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M12 5.2L6.5 7.6v3.9c0 3.74 2.4 7.22 5.5 8.15 3.1-.93 5.5-4.41 5.5-8.15V7.6L12 5.2z" fill="#1e4b8a" stroke="#e6be68" stroke-width="1"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 id="app-title">Safety Report (Eastpana Bowin)</h1>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <span id="connection-badge" class="mode-badge mode-demo" title="สถานะการเชื่อมต่อฐานข้อมูล">
+          <span class="mode-dot"></span>
+          <span id="connection-badge-text">โหมดทดสอบ (Local)</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= APP SHELL ================= -->
+  <div class="app-shell">
+    <!-- Left Sidebar (Desktop) -->
+    <aside class="sidebar" aria-label="เมนูหลัก">
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-tab="new-case">
+          <span class="nav-icon" aria-hidden="true">🚨</span>
+          <span class="nav-label">เปิดเคสใหม่</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="close-case">
+          <span class="nav-icon" aria-hidden="true">✅</span>
+          <span class="nav-label">ปิดเคส</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="track-case">
+          <span class="nav-icon" aria-hidden="true">🔍</span>
+          <span class="nav-label">ติดตามสถานะ</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="dashboard" id="nav-dashboard-btn">
+          <span class="nav-icon" aria-hidden="true">📊</span>
+          <span class="nav-label">Dashboard</span>
+          <span class="nav-lock" id="nav-lock-icon" aria-label="ต้องใช้รหัสผ่าน">🔒</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content" id="main-content">
+
+      <!-- ======================================================= -->
+      <!-- VIEW 1: เปิดเคสใหม่ (NEW CASE FORM)                      -->
+      <!-- ======================================================= -->
+      <section id="view-new-case" class="view-section active">
+        <div class="form-card">
+          <div class="card-header">
+            <div class="card-header-icon icon-orange" aria-hidden="true">🦺</div>
+            <div>
+              <h2>แบบฟอร์มแจ้งความผิดปกติ</h2>
+              <p>กรอกข้อมูลให้ครบถ้วน — ทุกรายการจะได้รับการดำเนินการ</p>
+            </div>
+          </div>
+
+          <form id="new-case-form" novalidate>
+            <!-- Row 1: ชื่อผู้แจ้ง + แผนก -->
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="reporter-name">
+                  <span class="label-icon">👤</span> ชื่อผู้แจ้ง <span class="req">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="reporter-name"
+                  name="reporterName"
+                  class="form-control"
+                  placeholder="ชื่อ-นามสกุล"
+                  autocomplete="name"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="reporter-department">
+                  <span class="label-icon">🏷️</span> แผนก <span class="req">*</span>
+                </label>
+                <select id="reporter-department" name="department" class="form-control" required>
+                  <option value="">— เลือกแผนก —</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Row 2: สถานที่พบ (Searchable Dropdown) -->
+            <div class="form-group autocomplete-wrapper">
+              <label for="location-input">
+                <span class="label-icon">📍</span> สถานที่พบ <span class="req">*</span>
+              </label>
+              <div class="input-with-clear">
+                <input
+                  type="text"
+                  id="location-input"
+                  class="form-control input-has-addon"
+                  placeholder="เลือกหรือพิมพ์ค้นหา เช่น อาคาร 1, ครัวจีน, KTV..."
+                  autocomplete="off"
+                  required
+                />
+                <span id="location-caret" class="input-caret" aria-hidden="true">▾</span>
+                <button type="button" id="location-clear-btn" class="input-clear-btn hidden" aria-label="ล้างค่าสถานที่พบ">&times;</button>
+              </div>
+              <input type="hidden" id="location-value" name="location" />
+              <div id="location-dropdown" class="autocomplete-dropdown hidden" role="listbox"></div>
+            </div>
+
+            <!-- Row 3: ประเภทความผิดปกติ + วัน-เวลาที่พบ -->
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="category-select">
+                  <span class="label-icon">🏷️</span> ประเภทความผิดปกติ <span class="req">*</span>
+                </label>
+                <select id="category-select" name="category" class="form-control" required>
+                  <option value="">— เลือกประเภท —</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="found-datetime">
+                  <span class="label-icon">📅</span> วัน-เวลาที่พบ
+                </label>
+                <input
+                  type="datetime-local"
+                  id="found-datetime"
+                  name="foundAt"
+                  class="form-control"
+                  required
+                />
+              </div>
+            </div>
+
+            <!-- Row 4: ระดับความรุนแรง -->
+            <div class="form-group">
+              <label>
+                <span class="label-icon">⚠️</span> ระดับความรุนแรง <span class="req">*</span>
+              </label>
+              <div id="severity-grid" class="severity-grid" role="radiogroup" aria-label="ระดับความรุนแรง">
+                <!-- Populated dynamically by JS -->
+              </div>
+              <input type="hidden" id="severity-value" name="severity" required />
+            </div>
+
+            <!-- Row 5: รายละเอียดที่พบ -->
+            <div class="form-group">
+              <label for="case-detail">
+                <span class="label-icon">📝</span> รายละเอียดที่พบ <span class="req">*</span>
+              </label>
+              <textarea
+                id="case-detail"
+                name="detail"
+                class="form-control"
+                rows="4"
+                placeholder="อธิบายสิ่งผิดปกติที่พบ..."
+                required
+              ></textarea>
+            </div>
+
+            <!-- Row 6: ข้อเสนอแนะ -->
+            <div class="form-group">
+              <label for="case-suggestion">
+                <span class="label-icon">💡</span> ข้อเสนอแนะ
+              </label>
+              <textarea
+                id="case-suggestion"
+                name="suggestion"
+                class="form-control"
+                rows="3"
+                placeholder="(ไม่บังคับ)"
+              ></textarea>
+            </div>
+
+            <!-- Row 7: รูปภาพ Before -->
+            <div class="form-group">
+              <label>
+                <span class="label-icon">📷</span> รูปภาพ Before <span class="req">*</span>
+              </label>
+              <div class="upload-zone" id="before-upload-zone" tabindex="0" role="button" aria-label="อัปโหลดรูปภาพ Before">
+                <input type="file" id="before-image-input" accept="image/jpeg,image/png,image/webp" hidden />
+                <div class="upload-placeholder" id="before-upload-placeholder">
+                  <div class="upload-icon">📷</div>
+                  <div class="upload-link">แตะเพื่อถ่ายรูป หรือเลือกจากคลัง</div>
+                  <div class="upload-hint">JPG, PNG ไม่เกิน 10MB (ระบบจะย่อขนาดอัตโนมัติ)</div>
+                </div>
+                <div class="upload-preview hidden" id="before-upload-preview">
+                  <img id="before-preview-img" src="" alt="ตัวอย่างรูปภาพ Before" />
+                  <div class="preview-meta">
+                    <span id="before-preview-info"></span>
+                    <button type="button" class="btn-remove-img" id="before-remove-btn">ลบรูปภาพ</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 8: Submit -->
+            <button type="submit" id="submit-new-case-btn" class="btn-primary-full">
+              <span class="btn-text">🚀 ส่งรายงานความปลอดภัย</span>
+              <span class="btn-spinner hidden"></span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- VIEW 2: ปิดเคส (CLOSE CASE FORM)                        -->
+      <!-- ======================================================= -->
+      <section id="view-close-case" class="view-section">
+        <div class="info-banner">
+          <div class="info-banner-icon">💡</div>
+          <div>
+            <div class="info-banner-title">ใช้ฟอร์มนี้เมื่อแก้ไขปัญหาเรียบร้อยแล้ว</div>
+            <div class="info-banner-desc">ใส่รหัสเคส + แนบรูปหลังแก้ไข + อธิบายวิธีที่ทำ</div>
+          </div>
+        </div>
+
+        <div class="form-card">
+          <div class="card-header">
+            <div class="card-header-icon icon-green" aria-hidden="true">✅</div>
+            <div>
+              <h2>แบบฟอร์มปิดเคส</h2>
+              <p>กรอกข้อมูลให้ครบ 3 อย่าง แล้วกดยืนยัน</p>
+            </div>
+          </div>
+
+          <!-- Step 1: Search Case ID -->
+          <div class="step-block">
+            <div class="step-label">
+              <span class="step-badge">1</span>
+              <span>เลขที่เคส <span class="req">*</span></span>
+            </div>
+            <div class="search-row">
+              <input
+                type="text"
+                id="close-search-input"
+                class="form-control case-id-input"
+                placeholder="เช่น SHE2612001"
+                autocomplete="off"
+              />
+              <button type="button" id="close-search-btn" class="btn-search">
+                🔍 ค้นหา
+              </button>
+            </div>
+            <div id="close-search-feedback" class="inline-feedback hidden"></div>
+          </div>
+
+          <!-- Found Case Preview -->
+          <div id="close-case-preview" class="case-preview-box hidden"></div>
+
+          <!-- Step 2 & 3 Form (Revealed when open case is found) -->
+          <form id="close-case-form" class="hidden" novalidate>
+            <input type="hidden" id="close-case-id" />
+
+            <div class="step-block">
+              <div class="step-label">
+                <span class="step-badge">2</span>
+                <span>รายละเอียดการแก้ไข <span class="req">*</span></span>
+              </div>
+              <div class="form-group">
+                <textarea
+                  id="close-detail"
+                  class="form-control"
+                  rows="4"
+                  placeholder="อธิบายวิธีการแก้ไขปัญหาที่ได้ดำเนินการ..."
+                  required
+                ></textarea>
+              </div>
+              <div class="form-group">
+                <label for="closed-by">
+                  <span class="label-icon">👤</span> ชื่อผู้ดำเนินการปิดเคส <span class="req">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="closed-by"
+                  class="form-control"
+                  placeholder="ชื่อ-นามสกุล ผู้แก้ไขหรือผู้ตรวจสอบ"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="step-block">
+              <div class="step-label">
+                <span class="step-badge">3</span>
+                <span>รูปภาพ After (หลังแก้ไข) <span class="req">*</span></span>
+              </div>
+              <div class="upload-zone" id="after-upload-zone" tabindex="0" role="button" aria-label="อัปโหลดรูปภาพ After">
+                <input type="file" id="after-image-input" accept="image/jpeg,image/png,image/webp" hidden />
+                <div class="upload-placeholder" id="after-upload-placeholder">
+                  <div class="upload-icon">📷</div>
+                  <div class="upload-link">แตะเพื่อถ่ายรูปหลังแก้ไข หรือเลือกจากคลัง</div>
+                  <div class="upload-hint">JPG, PNG ไม่เกิน 10MB</div>
+                </div>
+                <div class="upload-preview hidden" id="after-upload-preview">
+                  <img id="after-preview-img" src="" alt="ตัวอย่างรูปภาพ After" />
+                  <div class="preview-meta">
+                    <span id="after-preview-info"></span>
+                    <button type="button" class="btn-remove-img" id="after-remove-btn">ลบรูปภาพ</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" id="submit-close-case-btn" class="btn-success-full">
+              <span class="btn-text">✅ ยืนยันปิดเคส</span>
+              <span class="btn-spinner hidden"></span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- VIEW 3: ติดตามสถานะ (PUBLIC TRACKING)                   -->
+      <!-- ======================================================= -->
+      <section id="view-track-case" class="view-section">
+        <div class="form-card">
+          <div class="card-header">
+            <div class="card-header-icon icon-blue" aria-hidden="true">🔍</div>
+            <div>
+              <h2>ติดตามสถานะเคส</h2>
+              <p>กรอกเลขที่เคสเพื่อตรวจสอบความคืบหน้าการแก้ไข (ไม่ต้องใช้รหัสผ่าน)</p>
+            </div>
+          </div>
+
+          <div class="search-row">
+            <input
+              type="text"
+              id="track-search-input"
+              class="form-control case-id-input"
+              placeholder="กรอกเลขที่เคส เช่น SHE2612001"
+              autocomplete="off"
+            />
+            <button type="button" id="track-search-btn" class="btn-search">
+              🔍 ตรวจสอบ
+            </button>
+          </div>
+
+          <div id="track-quick-chips" class="quick-chips hidden"></div>
+          <div id="track-feedback" class="inline-feedback hidden"></div>
+          <div id="track-result" class="track-result hidden"></div>
+        </div>
+      </section>
+
+      <!-- ======================================================= -->
+      <!-- VIEW 4: DASHBOARD (SAFETY OFFICER ONLY)                 -->
+      <!-- ======================================================= -->
+      <section id="view-dashboard" class="view-section">
+        <div class="dashboard-container">
+          <!-- Dashboard Top Bar -->
+          <div class="dashboard-header">
+            <div>
+              <h2>📊 Dashboard เจ้าหน้าที่ความปลอดภัย</h2>
+              <p id="dashboard-last-updated">ภาพรวมสถิติและการจัดการเคสความปลอดภัยทั้งหมด</p>
+            </div>
+            <div class="dashboard-actions">
+              <button type="button" class="btn-outline" id="dash-refresh-btn">🔄 รีเฟรช</button>
+              <button type="button" class="btn-outline btn-export" id="dash-export-btn">📥 Export Excel (CSV)</button>
+              <button type="button" class="btn-outline" id="dash-settings-btn">⚙️ ตั้งค่า / เปลี่ยนรหัส</button>
+              <button type="button" class="btn-danger-outline" id="dash-lock-btn">🔒 ออกจากระบบ</button>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card kpi-total">
+              <div class="kpi-label">เคสทั้งหมด</div>
+              <div class="kpi-value" id="kpi-total">0</div>
+              <div class="kpi-sub">ทุกระดับความรุนแรง</div>
+            </div>
+            <div class="kpi-card kpi-open">
+              <div class="kpi-label">กำลังรอ / ดำเนินการ</div>
+              <div class="kpi-value" id="kpi-open">0</div>
+              <div class="kpi-sub" id="kpi-open-breakdown">รอดำเนินการ 0 · กำลังทำ 0</div>
+            </div>
+            <div class="kpi-card kpi-closed">
+              <div class="kpi-label">ปิดเคสแล้ว</div>
+              <div class="kpi-value" id="kpi-closed">0</div>
+              <div class="kpi-sub">แก้ไขเรียบร้อย</div>
+            </div>
+            <div class="kpi-card kpi-urgent">
+              <div class="kpi-label">ความเสี่ยงสูง (High)</div>
+              <div class="kpi-value" id="kpi-urgent">0</div>
+              <div class="kpi-sub" id="kpi-urgent-open">ยังเปิดอยู่ 0 เคส</div>
+            </div>
+            <div class="kpi-card kpi-rate">
+              <div class="kpi-label">อัตราการปิดเคส</div>
+              <div class="kpi-value" id="kpi-rate">0%</div>
+              <div class="kpi-progress-track">
+                <div class="kpi-progress-bar" id="kpi-rate-bar" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Grid -->
+          <div class="charts-grid">
+            <div class="chart-card">
+              <h3>สัดส่วนตามระดับความรุนแรง</h3>
+              <div class="chart-canvas-wrap">
+                <canvas id="chart-severity"></canvas>
+              </div>
+            </div>
+            <div class="chart-card">
+              <h3>แนวโน้มรายเดือน (เปิดเคส vs ปิดเคส)</h3>
+              <div class="chart-canvas-wrap">
+                <canvas id="chart-monthly"></canvas>
+              </div>
+            </div>
+            <div class="chart-card">
+              <h3>ประเภทความผิดปกติที่พบบ่อย</h3>
+              <div class="chart-canvas-wrap">
+                <canvas id="chart-category"></canvas>
+              </div>
+            </div>
+            <div class="chart-card">
+              <h3>จำนวนเคสแยกตามสถานที่พบ (Top 10)</h3>
+              <div class="chart-canvas-wrap">
+                <canvas id="chart-location"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filters & Table Card -->
+          <div class="table-card">
+            <div class="table-card-header">
+              <h3>รายการเคสทั้งหมด (<span id="filtered-count">0</span> รายการ)</h3>
+              <button type="button" class="btn-text-link" id="filter-reset-btn">ล้างตัวกรองทั้งหมด</button>
+            </div>
+
+            <div class="filter-bar">
+              <input type="text" id="filter-search" class="form-control" placeholder="🔍 ค้นหาเลขเคส, รายละเอียด, ผู้แจ้ง..." />
+              <select id="filter-status" class="form-control">
+                <option value="">ทุกสถานะ</option>
+                <option value="open">รอดำเนินการ</option>
+                <option value="in_progress">กำลังดำเนินการ</option>
+                <option value="closed">ปิดเคสแล้ว</option>
+              </select>
+              <select id="filter-severity" class="form-control">
+                <option value="">ทุกระดับความรุนแรง</option>
+                <option value="low">ความเสี่ยงต่ำ (Low)</option>
+                <option value="medium">ความเสี่ยงปานกลาง (Medium)</option>
+                <option value="high">ความเสี่ยงสูง (High)</option>
+              </select>
+              <select id="filter-location" class="form-control">
+                <option value="">ทุกสถานที่พบ</option>
+              </select>
+              <select id="filter-category" class="form-control">
+                <option value="">ทุกประเภท</option>
+              </select>
+              <div class="date-filter-group">
+                <input type="date" id="filter-date-from" class="form-control" title="ตั้งแต่วันที่" />
+                <span>ถึง</span>
+                <input type="date" id="filter-date-to" class="form-control" title="ถึงวันที่" />
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="cases-table">
+                <thead>
+                  <tr>
+                    <th>เลขที่เคส</th>
+                    <th>วัน-เวลาที่พบ</th>
+                    <th>สถานที่พบ</th>
+                    <th>ประเภทความผิดปกติ</th>
+                    <th>ความรุนแรง</th>
+                    <th>สถานะ</th>
+                    <th>ผู้แจ้ง</th>
+                    <th>รูปภาพ</th>
+                    <th class="th-actions">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="cases-table-body">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+            <div id="table-empty-state" class="empty-state hidden">
+              ไม่พบรายการเคสตามเงื่อนไขที่ค้นหา
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="เมนูมือถือ">
+    <button type="button" class="mobile-nav-item active" data-tab="new-case">
+      <span>🚨</span>
+      <small>เปิดเคส</small>
+    </button>
+    <button type="button" class="mobile-nav-item" data-tab="close-case">
+      <span>✅</span>
+      <small>ปิดเคส</small>
+    </button>
+    <button type="button" class="mobile-nav-item" data-tab="track-case">
+      <span>🔍</span>
+      <small>ติดตาม</small>
+    </button>
+    <button type="button" class="mobile-nav-item" data-tab="dashboard">
+      <span>📊</span>
+      <small>Dashboard</small>
+    </button>
+  </nav>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- 1. Dashboard Password Modal -->
+  <div id="auth-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-box modal-auth">
+      <div class="auth-lock-icon" aria-hidden="true">🔒</div>
+      <h3 id="auth-modal-title">เข้าดู Dashboard</h3>
+      <p class="auth-subtitle">กรอกรหัสสำหรับเจ้าหน้าที่ความปลอดภัยเพื่อดูข้อมูล</p>
+      <form id="auth-form">
+        <div class="form-group">
+          <input
+            type="password"
+            id="auth-password-input"
+            class="form-control auth-password-field"
+            placeholder="••••••••"
+            autocomplete="current-password"
+            required
+          />
+          <div id="auth-error-msg" class="auth-error hidden">รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่</div>
+          <div id="auth-demo-hint" class="auth-demo-hint hidden"></div>
+        </div>
+        <div class="auth-btn-row">
+          <button type="button" id="auth-cancel-btn" class="btn-cancel">ยกเลิก</button>
+          <button type="submit" id="auth-submit-btn" class="btn-auth-submit">🔓 เข้าดูข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Success Modal (New Case / Close Case) -->
+  <div id="success-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-success">
+      <div class="success-icon" id="success-modal-icon">✅</div>
+      <h3 id="success-modal-title">ส่งรายงานสำเร็จ</h3>
+      <p id="success-modal-subtitle">บันทึกข้อมูลเรียบร้อยแล้ว</p>
+      <div id="success-case-id-box" class="case-id-highlight hidden">
+        <div class="case-id-caption">เลขที่เคสของคุณ</div>
+        <div class="case-id-value" id="success-case-id">SHE2612001</div>
+        <button type="button" class="btn-copy-id" id="copy-case-id-btn">📋 คัดลอกเลขที่เคส</button>
+      </div>
+      <div class="modal-actions-center">
+        <button type="button" class="btn-outline" id="success-track-btn">🔍 ติดตามสถานะเคสนี้</button>
+        <button type="button" class="btn-primary-inline" id="success-close-btn">ตกลง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Severity Criteria Info Modal -->
+  <div id="severity-info-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3 id="sev-info-title">เกณฑ์ระดับความรุนแรง</h3>
+        <button type="button" class="modal-close-x" data-close-modal="severity-info-modal">&times;</button>
+      </div>
+      <div id="sev-info-body" class="sev-info-body"></div>
+      <div class="modal-footer-right">
+        <button type="button" class="btn-primary-inline" data-close-modal="severity-info-modal">เข้าใจแล้ว</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Case Detail & Officer Management Modal -->
+  <div id="case-detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3 id="detail-modal-title">รายละเอียดเคส</h3>
+          <p id="detail-modal-subtitle" class="modal-subtitle"></p>
+        </div>
+        <button type="button" class="modal-close-x" data-close-modal="case-detail-modal">&times;</button>
+      </div>
+
+      <div class="modal-body-scroll" id="detail-modal-body">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="modal-footer-between">
+        <div class="modal-footer-left">
+          <button type="button" class="btn-danger-outline" id="detail-delete-btn">🗑️ ลบเคสนี้</button>
+          <button type="button" class="btn-outline" id="detail-print-btn">🖨️ พิมพ์รายงาน</button>
+        </div>
+        <div class="modal-footer-right">
+          <button type="button" class="btn-cancel" data-close-modal="case-detail-modal">ปิด</button>
+          <button type="button" class="btn-primary-inline" id="detail-save-btn">💾 บันทึกการแก้ไข</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Settings & Change Password Modal -->
+  <div id="settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <h3>⚙️ ตั้งค่าระบบ & เปลี่ยนรหัสผ่าน</h3>
+        <button type="button" class="modal-close-x" data-close-modal="settings-modal">&times;</button>
+      </div>
+
+      <div class="modal-body-scroll">
+        <div class="settings-section">
+          <h4>🔑 เปลี่ยนรหัสผ่านเจ้าหน้าที่ความปลอดภัย</h4>
+          <form id="change-password-form">
+            <div class="form-group">
+              <label for="old-password">รหัสผ่านเดิม</label>
+              <input type="password" id="old-password" class="form-control" required />
+            </div>
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="new-password">รหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)</label>
+                <input type="password" id="new-password" class="form-control" minlength="4" required />
+              </div>
+              <div class="form-group">
+                <label for="confirm-password">ยืนยันรหัสผ่านใหม่</label>
+                <input type="password" id="confirm-password" class="form-control" minlength="4" required />
+              </div>
+            </div>
+            <button type="submit" class="btn-primary-inline">บันทึกรหัสผ่านใหม่</button>
+          </form>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="settings-section">
+          <h4>☁️ สถานะการเชื่อมต่อ Google Sheets / Apps Script</h4>
+          <p class="settings-desc" id="settings-connection-info"></p>
+          <div id="demo-tools-box" class="demo-tools-box hidden">
+            <p class="demo-tools-note">คุณกำลังใช้งานในโหมดทดสอบ (LocalStorage) ข้อมูลถูกเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น หากต้องการใช้งานออนไลน์ร่วมกันให้ใส่ URL ของ Google Apps Script ในไฟล์ <code>js/config.js</code></p>
+            <button type="button" class="btn-outline" id="reset-demo-data-btn">🔄 รีเซ็ตข้อมูลตัวอย่างใหม่</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer-right">
+        <button type="button" class="btn-cancel" data-close-modal="settings-modal">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Confirm Delete Modal -->
+  <div id="confirm-delete-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box modal-sm">
+      <div class="auth-lock-icon" aria-hidden="true">🗑️</div>
+      <h3 style="text-align:center;">ยืนยันการลบเคส</h3>
+      <p id="confirm-delete-text" style="text-align:center;color:#64748b;margin:8px 0 22px;">คุณแน่ใจหรือไม่ว่าต้องการลบเคสนี้? การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
+      <div class="auth-btn-row">
+        <button type="button" class="btn-cancel" data-close-modal="confirm-delete-modal">ยกเลิก</button>
+        <button type="button" class="btn-danger-solid" id="confirm-delete-yes-btn">ยืนยันลบเคส</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Image Lightbox Modal -->
+  <div id="lightbox-modal" class="modal-overlay lightbox-overlay hidden" role="dialog" aria-modal="true">
+    <button type="button" class="lightbox-close" data-close-modal="lightbox-modal" aria-label="ปิดรูปภาพ">&times;</button>
+    <div class="lightbox-content">
+      <img id="lightbox-img" src="" alt="ภาพขยาย" />
+      <div id="lightbox-caption" class="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
